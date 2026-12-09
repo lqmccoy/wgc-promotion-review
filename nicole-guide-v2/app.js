@@ -70,14 +70,24 @@
     document.getElementById('listen').hidden = false;
     video.closest('.heroart').classList.remove('playing');
   });
+  document.querySelectorAll('video').forEach(media => {
+    media.addEventListener('play', () => document.querySelectorAll('video').forEach(other => {
+      if (other !== media) other.pause();
+    }));
+  });
+  function revealAdvertising() {
+    if (location.hash === '#advertising-details') document.getElementById('advertising-details').open = true;
+  }
+  revealAdvertising();
+  window.addEventListener('hashchange', revealAdvertising);
   const descriptions = {
     sponsor: {
       title: 'A sponsor for the whole guide.',
-      copy: ['An approved brand logo, short message and destination can appear after the reader’s introduction to the event.', 'This placement represents guide-level association. Actual term, distribution, revisions and reporting would be agreed separately.', 'Sample only. No sponsor agreement, rate, reach or sales promise is represented.']
+      copy: ['An approved brand logo, short message and destination can appear after the reader’s introduction to the event.', 'Guide-level sponsorship includes an approved logo, short message and link. It does not include creating a new custom guide, a newsletter or social posts unless those are agreed separately.', 'Sample only. No sponsor agreement, rate, reach or sales promise is represented.']
     },
     spotlight: {
       title: 'A business feature in context.',
-      copy: ['A relevant business gets a dedicated image, approved feature and useful action near that part of the itinerary.', 'Sea Grill was already in Natalie’s original guide. This sample illustrates a paid-feature layout; it does not establish a paid relationship.', 'Menu and Tock links are real destinations. No table, reservation, advertising inquiry or payment is submitted by this preview.']
+      copy: ['An in-guide business spotlight includes a dedicated image,100–150 words and a useful menu or booking link beside the relevant part of the plan. It is a different unit from a standalone sponsored event article.', 'Sea Grill was already in Natalie’s original guide. This sample illustrates a paid-feature layout; it does not establish a paid relationship.', 'Menu and Tock links are real destinations. No table, reservation, advertising inquiry or payment is submitted by this preview.']
     }
   };
   const placementDialog = document.getElementById('placement-dialog');
@@ -88,6 +98,25 @@
       document.getElementById('placement-body').replaceChildren(...note.copy.map(text => {
         const p = document.createElement('p'); p.textContent = text; return p;
       }));
+      const links = document.createElement('div');
+      links.className = 'placement-links';
+      const examples = document.createElement('button');
+      examples.className = 'button linebutton';
+      examples.textContent = 'Compare options & distribution examples';
+      examples.addEventListener('click', () => {
+        openers.delete(placementDialog);
+        placementDialog.close();
+        const section = document.getElementById('advertising-details');
+        section.open = true;
+        section.scrollIntoView({ behavior: 'auto', block: 'start' });
+        section.querySelector('summary').focus();
+      });
+      const rates = document.createElement('a');
+      rates.className = 'button inkbutton';
+      rates.href = '../draft-rate-card/';
+      rates.textContent = 'View draft rates & bundles';
+      links.append(examples, rates);
+      document.getElementById('placement-body').append(links);
       openDialog(placementDialog, button);
     });
   });
