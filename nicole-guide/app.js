@@ -1,1 +1,137 @@
-(()=>{'use strict';const key='wgc-nicole-guide-saved-v1';const toast=document.getElementById('toast');let timer;function say(s){toast.textContent=s;toast.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('visible'),3500)}const saves=[document.getElementById('save-top'),document.getElementById('save-bottom')];let saved=false;try{saved=localStorage.getItem(key)==='true'}catch{}function paint(){saves.forEach(b=>b.setAttribute('aria-pressed',String(saved)));saves[0].setAttribute('aria-label',saved?'Remove saved guide':'Save this guide');saves[1].textContent=saved?'Saved on this device':'Save this guide'}paint();saves.forEach(b=>b.addEventListener('click',()=>{const next=!saved;try{localStorage.setItem(key,String(next));saved=next;paint();say(saved?'Guide saved on this device.':'Guide removed from saved.')}catch{say('Saving is unavailable in this browser. You can copy the guide link instead.')}}));const sd=document.getElementById('share-dialog'),si=document.getElementById('share-url');async function writeLink(){try{await navigator.clipboard.writeText(si.value);say('Guide link copied.')}catch{si.focus();si.select();say('Link selected. Use Copy to share it.')}}function copy(){si.value='https://lqmccoy.github.io/wgc-promotion-review/nicole-guide/';sd.showModal();si.focus();si.select()}document.getElementById('share-copy').addEventListener('click',writeLink);document.getElementById('share-close').addEventListener('click',()=>sd.close());document.getElementById('share').addEventListener('click',copy);document.getElementById('share-bottom').addEventListener('click',copy);document.getElementById('calendar').addEventListener('click',()=>{const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WGC//Guide Preview//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:nicole-henry-20261226@whatsgoodcharlotte.com','DTSTAMP:20261209T120000Z','DTSTART:20261227T010000Z','SUMMARY:Nicole Henry at Booth Playhouse','LOCATION:Booth Playhouse\\, 130 N. Tryon Street\\, Charlotte NC','DESCRIPTION:Show starts 8 PM Eastern on December 26. Check the official ticket page for updates.','URL:https://www.blumenthalarts.org/events/detail/nicole-henry','END:VEVENT','END:VCALENDAR'].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));a.download='Nicole-Henry-December-26.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);say('Calendar file downloaded. Show starts at 8 PM Eastern.')});const dialog=document.getElementById('placement-dialog');const notes={sponsor:{title:'A sponsor for the whole guide.',body:'<p>A prominent, clearly labeled sponsorship near the beginning of the reader’s plan.</p><ul><li>Brand name or approved logo.</li><li>One agreed message and destination.</li><li>An agreed publication period and reporting scope.</li></ul><p class="dialogsample">“Your brand” is a placeholder. No sponsor, fee, audience promise or advertising booking is implied. This review does not submit an inquiry.</p>'},spotlight:{title:'A business feature at the right point.',body:'<p>The dinner placement appears beside the dinner stop, with a real photo, useful context and a clear restaurant destination.</p><ul><li>Dedicated image and short approved feature.</li><li>Menu or reservation destination.</li><li>Clear paid-placement label on phones and desktop.</li></ul><p class="dialogsample">Sea Grill is included because Natalie named it in her original itinerary. This is a sample paid-feature layout, not a confirmed commercial relationship.</p>'}};let opener;document.querySelectorAll('[data-note]').forEach(b=>b.addEventListener('click',()=>{const n=notes[b.dataset.note];opener=b;document.getElementById('dialog-title').textContent=n.title;document.getElementById('dialog-body').innerHTML=n.body;dialog.showModal();document.getElementById('dialog-close').focus()}));function close(){dialog.close();if(opener)opener.focus()}document.getElementById('dialog-close').addEventListener('click',close);document.getElementById('dialog-done').addEventListener('click',close);dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}})})();
+(() => {
+  'use strict';
+
+  const PREVIEW_URL = 'https://lqmccoy.github.io/wgc-promotion-review/nicole-guide/';
+  const TICKET_URL = 'https://www.blumenthalarts.org/events/detail/nicole-henry';
+  const toast = document.getElementById('toast');
+  let toastTimer;
+
+  function announce(message) {
+    toast.textContent = message;
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 3500);
+  }
+
+  // Native dialogs provide focus trapping. Every close path returns to the opener.
+  const openers = new WeakMap();
+  function openDialog(dialog, opener) {
+    openers.set(dialog, opener);
+    dialog.showModal();
+  }
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelectorAll('[data-close]').forEach(button => {
+      button.addEventListener('click', () => dialog.close());
+    });
+    dialog.addEventListener('close', () => openers.get(dialog)?.focus());
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+  });
+
+  const shareDialog = document.getElementById('share-dialog');
+  const shareInput = document.getElementById('share-url');
+  document.querySelectorAll('[data-share]').forEach(button => {
+    button.addEventListener('click', () => {
+      shareInput.value = PREVIEW_URL;
+      openDialog(shareDialog, button);
+      shareInput.focus();
+      shareInput.select();
+    });
+  });
+  document.getElementById('share-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareInput.value);
+      announce('Guide link copied.');
+    } catch {
+      shareInput.focus();
+      shareInput.select();
+      announce('Link selected. Use Copy to share it.');
+    }
+  });
+
+  // RFC 5545 TEXT values escape commas, semicolons, backslashes and newlines.
+  function calendarText(value) {
+    return value.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n')
+      .replace(/;/g, '\\;').replace(/,/g, '\\,');
+  }
+  document.querySelectorAll('[data-calendar]').forEach(button => {
+    button.addEventListener('click', () => {
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//WGC//Guide Preview//EN',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        'UID:nicole-henry-20261226@whatsgoodcharlotte.com',
+        `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
+        'DTSTART:20261227T010000Z',
+        'SUMMARY:Nicole Henry at Booth Playhouse',
+        `LOCATION:${calendarText('Booth Playhouse, 130 N. Tryon Street, Charlotte NC')}`,
+        'DESCRIPTION:8 PM Eastern. Confirm details on the official ticket page.',
+        `URL:${TICKET_URL}`,
+        'END:VEVENT',
+        'END:VCALENDAR',
+        ''
+      ];
+      const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {
+        type: 'text/calendar;charset=utf-8'
+      }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Nicole-Henry-December-26.ics';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      announce('Calendar file downloaded. Show starts at 8 PM Eastern.');
+    });
+  });
+
+  const placementDialog = document.getElementById('placement-dialog');
+  const placements = {
+    sponsor: {
+      title: 'A sponsor for the whole guide.',
+      paragraphs: [
+        'A clearly labeled brand placement after the reader has seen the event, date and ticket destination.',
+        'An approved logo, one short message and a brand destination can replace this placeholder under an agreed sponsorship scope.',
+        'Sample only. No brand, fee, publication period, reach promise or advertising booking is implied. This review does not submit an inquiry.'
+      ]
+    },
+    spotlight: {
+      title: 'A useful business feature.',
+      paragraphs: [
+        'A dedicated photo, short feature and menu or reservation link beside the relevant part of the reader’s plan.',
+        'The editorial dinner recommendation is retained separately. Sea Grill appears because it was already in Natalie’s guide, not because a sponsor agreement exists.',
+        'Sample paid-feature layout. No paid partnership, fee, audience promise or booking is represented.'
+      ]
+    }
+  };
+  document.querySelectorAll('[data-note]').forEach(button => {
+    button.addEventListener('click', () => {
+      const placement = placements[button.dataset.note];
+      document.getElementById('dialog-title').textContent = placement.title;
+      const body = document.getElementById('dialog-body');
+      body.replaceChildren(...placement.paragraphs.map((text, index) => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        if (index === placement.paragraphs.length - 1) paragraph.className = 'dialogsample';
+        return paragraph;
+      }));
+      openDialog(placementDialog, button);
+    });
+  });
+
+  // No fixed bar obscures the first-screen call to action.
+  const bar = document.querySelector('.mobilebar');
+  const intro = document.querySelector('.eventintro');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      const entry = entries[0];
+      bar.hidden = entry.isIntersecting || entry.boundingClientRect.top > 0;
+    }).observe(intro);
+  }
+})();
